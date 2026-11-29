@@ -1,4 +1,5 @@
 
+import json
 import sqlite3
 import csv
 import uuid
@@ -102,6 +103,14 @@ def init_db():
             details TEXT,
             result TEXT,
             created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (lead_id)
+                REFERENCES merchants(lead_id)
+        );
+
+        CREATE TABLE IF NOT EXISTS lead_analyses (
+            lead_id TEXT PRIMARY KEY,
+            result_json TEXT NOT NULL,
+            updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY (lead_id)
                 REFERENCES merchants(lead_id)
         );
@@ -353,6 +362,50 @@ def update_lead_analysis(
         ))
 
     return True
+
+
+def save_ai_analysis(lead_id, result):
+
+    if not isinstance(result, dict):
+        raise TypeError("Analysis result must be a dictionary")
+
+    result_json = json.dumps(
+        result,
+        ensure_ascii=False
+    )
+
+    with get_connection() as conn:
+
+        conn.execute("""
+            INSERT INTO lead_analyses (
+                lead_id,
+                result_json,
+                updated_at
+            )
+            VALUES (?, ?, CURRENT_TIMESTAMP)
+            ON CONFLICT(lead_id) DO UPDATE SET
+                result_json = excluded.result_json,
+                updated_at = CURRENT_TIMESTAMP
+        """, (
+            lead_id,
+            result_json
+        ))
+
+
+def get_ai_analysis(lead_id):
+
+    with get_connection() as conn:
+
+        row = conn.execute("""
+            SELECT result_json
+            FROM lead_analyses
+            WHERE lead_id = ?
+        """, (lead_id,)).fetchone()
+
+    if not row:
+        return None
+
+    return json.loads(row["result_json"])
 
 
 # ==============================

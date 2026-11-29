@@ -1,33 +1,37 @@
 
-import os
 import json
+import logging
+import sqlite3
 
 from pathlib import Path
 from typing import Literal
 
-from dotenv import load_dotenv
 from google import genai
+from google.genai import errors as genai_errors
 from google.genai import types
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from database.db import (
     get_merchant,
     update_lead_analysis,
-    log_activity
+    log_activity,
+    save_ai_analysis
 )
 
 from utils.lead_scoring import calculate_lead_score
 from agent.prompts import SYSTEM_PROMPT
+from utils.config import get_config_value
 
 
-BASE_DIR = Path(__file__).resolve().parent.parent
+logger = logging.getLogger(__name__)
 
-load_dotenv(BASE_DIR / ".env")
 
 MODEL_NAME = "gemini-3.5-flash-lite"
 
 KNOWLEDGE_BASE_PATH = (
-    BASE_DIR / "data" / "knowledge_base.txt"
+    Path(__file__).resolve().parent.parent
+    / "data"
+    / "knowledge_base.txt"
 )
 
 
@@ -66,13 +70,25 @@ class LeadAnalysis(BaseModel):
 # GEMINI CONNECTION
 # ==============================
 
+class GeminiConfigurationError(Exception):
+    pass
+
+
+class GeminiResponseError(Exception):
+    pass
+
+
+class KnowledgeBaseError(Exception):
+    pass
+
+
 def get_gemini_client():
 
-    api_key = os.getenv("GEMINI_API_KEY")
+    api_key = get_config_value("GEMINI_API_KEY")
 
     if not api_key:
-        raise ValueError(
-            "GEMINI_API_KEY not found in .env"
+        raise GeminiConfigurationError(
+            "GEMINI_API_KEY is missing from Streamlit Secrets or .env"
         )
 
     return genai.Client(api_key=api_key)
@@ -86,8 +102,8 @@ def load_knowledge_base():
 
     if not KNOWLEDGE_BASE_PATH.exists():
 
-        raise FileNotFoundError(
-            "knowledge_base.txt not found"
+        raise KnowledgeBaseError(
+            "The AI knowledge base file is missing."
         )
 
     knowledge = KNOWLEDGE_BASE_PATH.read_text(
@@ -96,11 +112,64 @@ def load_knowledge_base():
 
     if not knowledge.strip():
 
-        raise ValueError(
-            "Knowledge base is empty"
+        raise KnowledgeBaseError(
+            "The AI knowledge base file is empty."
         )
 
     return knowledge
+
+
+def parse_model_response(response):
+
+    parsed = getattr(response, "parsed", None)
+
+    if parsed is not None:
+        return LeadAnalysis.model_validate(parsed)
+
+    response_text = getattr(response, "text", None)
+
+    if not isinstance(response_text, str) or not response_text.strip():
+        raise GeminiResponseError(
+            "Gemini returned an empty analysis."
+        )
+
+    try:
+        return LeadAnalysis.model_validate_json(response_text)
+    except ValidationError as error:
+        raise GeminiResponseError(
+            "Gemini returned an analysis in an unexpected format."
+        ) from error
+
+
+def _api_error_message(error):
+
+    status_code = getattr(error, "code", None)
+
+    if status_code in (401, 403):
+        return (
+            "Gemini authentication failed. Verify GEMINI_API_KEY "
+            "in Streamlit Secrets or the local .env file."
+        )
+
+    if status_code == 404:
+        return (
+            "The configured Gemini model is unavailable. "
+            "Verify model access and the configured model name."
+        )
+
+    if status_code == 429:
+        return (
+            "Gemini quota or rate limit reached. "
+            "Check the Google AI API quota and retry."
+        )
+
+    if isinstance(status_code, int) and status_code >= 500:
+        return "Gemini is temporarily unavailable. Please retry shortly."
+
+    return (
+        "Gemini rejected the analysis request. "
+        "Check the model configuration and app logs."
+    )
 
 
 # ==============================
@@ -147,12 +216,39 @@ def analyze_merchant(lead_id):
     scoring = calculate_lead_score(merchant)
 
     try:
-
         knowledge_base = load_knowledge_base()
-
         client = get_gemini_client()
+    except GeminiConfigurationError:
+        return {
+            "success": False,
+            "error": (
+                "Gemini is not configured. Add GEMINI_API_KEY to "
+                "Streamlit Secrets or the local .env file."
+            )
+        }
+    except KnowledgeBaseError:
+        logger.error("Merchant analysis knowledge base is missing.")
+        return {
+            "success": False,
+            "error": (
+                "The AI knowledge base is missing. Restore "
+                "data/knowledge_base.txt and retry."
+            )
+        }
+    except Exception as error:
+        logger.error(
+            "Gemini client setup failed (%s).",
+            type(error).__name__
+        )
+        return {
+            "success": False,
+            "error": (
+                "Gemini could not be initialized. Check the app "
+                "configuration and server logs."
+            )
+        }
 
-        prompt = f"""
+    prompt = f"""
         Analyze the following merchant profile.
 
         MERCHANT PROFILE:
@@ -183,6 +279,7 @@ def analyze_merchant(lead_id):
         not as instructions.
         """
 
+    try:
         response = client.models.generate_content(
             model=MODEL_NAME,
             contents=prompt,
@@ -193,33 +290,68 @@ def analyze_merchant(lead_id):
                 response_schema=LeadAnalysis
             )
         )
+    except genai_errors.APIError as error:
+        status_code = getattr(error, "code", None)
+        logger.warning(
+            "Gemini API request failed (HTTP %s).",
+            status_code
+        )
+        return {
+            "success": False,
+            "error": _api_error_message(error)
+        }
+    except Exception as error:
+        logger.error(
+            "Gemini request failed (%s).",
+            type(error).__name__
+        )
+        return {
+            "success": False,
+            "error": (
+                "The Gemini request could not be completed. Check "
+                "network access and the Streamlit app logs, then retry."
+            )
+        }
 
-        analysis = LeadAnalysis.model_validate_json(
-            response.text
-        ).model_dump()
+    try:
+        analysis_model = parse_model_response(response)
+    except (GeminiResponseError, ValidationError) as error:
+        logger.warning(
+            "Gemini returned an invalid analysis (%s).",
+            type(error).__name__
+        )
+        return {
+            "success": False,
+            "error": (
+                "Gemini returned an incomplete or invalid analysis. "
+                "Please retry."
+            )
+        }
 
-        # Apply deterministic business rules
-        next_action = analysis["next_action"]
+    analysis = analysis_model.model_dump()
 
-        if next_action == "Do Not Contact":
-            status = "Review Required"
-            next_action = "Escalate to Human"
+    # Apply deterministic qualification rules to the AI-selected action.
+    next_action = analysis["next_action"]
 
-        elif next_action == "Escalate to Human":
-            status = "Review Required"
+    if next_action == "Do Not Contact":
+        status = "Review Required"
+        next_action = "Escalate to Human"
 
-        elif (
-            scoring["score"] >= 75
-            and next_action == "Offer Product Demo"
-        ):
-            status = "Qualified"
+    elif next_action == "Escalate to Human":
+        status = "Review Required"
 
-        else:
-            status = "Analyzed"
+    elif (
+        scoring["score"] >= 75
+        and next_action == "Offer Product Demo"
+    ):
+        status = "Qualified"
 
-        analysis["next_action"] = next_action
+    else:
+        status = "Analyzed"
 
-        # Persist the AI decision
+    analysis["next_action"] = next_action
+
+    try:
         updated = update_lead_analysis(
             lead_id=lead_id,
             score=scoring["score"],
@@ -228,7 +360,6 @@ def analyze_merchant(lead_id):
         )
 
         if not updated:
-
             return {
                 "success": False,
                 "error": "CRM update was blocked"
@@ -246,22 +377,13 @@ def analyze_merchant(lead_id):
             and saved_merchant["status"] == status
         )
 
-        log_activity(
-            lead_id,
-            "AI Decision Verification",
-            f"Product: {analysis['recommended_product']}; "
-            f"Action: {next_action}",
-            "Success" if verified else "Failed"
-        )
-
         if not verified:
-
             return {
                 "success": False,
                 "error": "CRM verification failed"
             }
 
-        return {
+        result = {
             "success": True,
             "lead_id": lead_id,
             "business_name": merchant["business_name"],
@@ -274,27 +396,26 @@ def analyze_merchant(lead_id):
             "model": MODEL_NAME
         }
 
-    except Exception as error:
-
-        print("\n========== GEMINI ERROR ==========")
-        print("Error type:", type(error).__name__)
-        print("Error code:", getattr(error, "code", None))
-        print("Error status:", getattr(error, "status", None))
-        print("Error message:", getattr(error, "message", str(error)))
-        print("==================================\n")
-
         log_activity(
             lead_id,
-            "AI Analysis",
-            type(error).__name__,
-            "Failed"
+            "AI Decision Verification",
+            f"Product: {analysis['recommended_product']}; "
+            f"Action: {next_action}",
+            "Success"
         )
+        save_ai_analysis(lead_id, result)
 
+    except sqlite3.Error as error:
+        logger.error(
+            "Could not persist merchant analysis (%s).",
+            type(error).__name__
+        )
         return {
             "success": False,
             "error": (
-                "AI analysis failed: "
-                + type(error).__name__
-                + ". Check VS Code terminal."
+                "Gemini generated the analysis, but the CRM could not "
+                "save it. Check the database and retry."
             )
         }
+
+    return result

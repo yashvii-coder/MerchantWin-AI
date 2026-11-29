@@ -1,12 +1,12 @@
 
 import html
-import os
-
 from pathlib import Path
+from urllib.parse import quote
+
 import streamlit as st
 import pandas as pd
-from dotenv import load_dotenv
 
+from utils.config import get_config_value
 from agent.sales_agent import analyze_merchant
 
 from database.db import (
@@ -15,12 +15,12 @@ from database.db import (
     get_all_merchants,
     get_merchant,
     create_merchant,
+    get_ai_analysis,
     get_dashboard_stats,
     get_activity_logs
 )
 
 BASE_DIR = Path(__file__).resolve().parent
-load_dotenv(BASE_DIR / ".env")
 
 # ==============================
 # PAGE CONFIGURATION
@@ -96,42 +96,58 @@ def voice_assistant():
         "or any other language enabled for this ElevenLabs agent."
     )
 
-    agent_id = os.getenv("ELEVENLABS_AGENT_ID", "").strip()
-
-    if not agent_id:
-        st.error(
-            "Voice assistant is not configured. "
-            "Set ELEVENLABS_AGENT_ID in the app environment."
-        )
-        return
-
-    safe_agent_id = html.escape(agent_id, quote=True)
-    st.html(
-        f"""
-        <script
-            src="https://unpkg.com/@elevenlabs/convai-widget-embed"
-            async
-            type="text/javascript">
-        </script>
-        <elevenlabs-convai agent-id="{safe_agent_id}"></elevenlabs-convai>
-        """,
-        unsafe_allow_javascript=True
-    )
-
-    st.caption(
-        "Use the ElevenLabs voice button to start or end a conversation. "
-        "Allow microphone access when prompted; use HTTPS or localhost."
-    )
-    st.caption(
-        "The connected agent retains its existing FastAPI webhook tools. "
-        "No API keys are sent to the browser."
-    )
     st.warning(
         "Hackathon prototype disclaimer: use synthetic business information "
         "only. This is an independent demo and not an official Paytm service."
     )
 
+    agent_id = get_config_value("ELEVENLABS_AGENT_ID")
 
+    if not agent_id:
+        st.error(
+            "Voice assistant is not configured. "
+            "Set ELEVENLABS_AGENT_ID in Streamlit Secrets or .env."
+        )
+        return
+
+    safe_agent_id = html.escape(agent_id, quote=True)
+    conversation_url = (
+        "https://elevenlabs.io/app/talk-to?agent_id="
+        + quote(agent_id, safe="")
+    )
+    widget_html = f"""
+        <div style="width: 100%; min-height: 560px; position: relative;">
+            <script
+                src="https://unpkg.com/@elevenlabs/convai-widget-embed"
+                async
+                type="text/javascript">
+            </script>
+            <elevenlabs-convai
+                agent-id="{safe_agent_id}">
+            </elevenlabs-convai>
+        </div>
+        """
+    st.iframe(
+        widget_html,
+        height=580,
+        alt="ElevenLabs multilingual voice assistant"
+    )
+
+    st.caption(
+        "Use the ElevenLabs voice button to start or end a conversation. "
+        "Allow microphone access when prompted; microphone access requires "
+        "HTTPS or localhost. If the embedded browser blocks it, use the "
+        "direct link below."
+    )
+    st.link_button(
+        "Open the voice assistant directly",
+        conversation_url
+    )
+    st.caption(
+        "Direct access requires the existing ElevenLabs agent to allow "
+        "public access. The agent ID is public; no API keys are sent "
+        "to the browser."
+    )
 # ==============================
 # MERCHANT PORTAL
 # ==============================
@@ -908,6 +924,17 @@ def ai_intelligence_page():
 
         st.json(merchant)
 
+    analysis_cache = st.session_state.setdefault(
+        "ai_analysis_results",
+        {}
+    )
+    persisted_result = get_ai_analysis(selected_id)
+
+    if persisted_result is not None:
+        analysis_cache[selected_id] = persisted_result
+
+    analysis_error = None
+
     if st.button(
         "Analyze Merchant with AI",
         width="stretch"
@@ -917,22 +944,19 @@ def ai_intelligence_page():
             "Gemini is analyzing merchant requirements..."
         ):
 
-            result = analyze_merchant(selected_id)
+            generated_result = analyze_merchant(selected_id)
 
-            st.session_state[
-                "ai_analysis_result"
-            ] = result
+        if generated_result["success"]:
+            analysis_cache[selected_id] = generated_result
+        else:
+            analysis_error = generated_result["error"]
 
-    result = st.session_state.get(
-        "ai_analysis_result"
-    )
+    if analysis_error:
+        st.error(analysis_error)
+
+    result = analysis_cache.get(selected_id)
 
     if not result:
-        return
-
-    if not result["success"]:
-
-        st.error(result["error"])
         return
 
     if result["lead_id"] != selected_id:
@@ -957,8 +981,13 @@ def ai_intelligence_page():
     )
 
     c3.metric(
-        "CRM Status",
+        "Qualification Status",
         result["status"]
+    )
+
+    st.caption(
+        "The lead score uses the existing scoring rules; product "
+        "recommendation, reasoning and next action come from Gemini."
     )
 
     st.progress(result["score"] / 100)
