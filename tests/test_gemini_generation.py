@@ -1,39 +1,17 @@
 
-import os
+from agent.sales_agent import MODEL_NAME, get_gemini_client
 
-from dotenv import load_dotenv
-from google import genai
 
-load_dotenv()
+def main():
+    client = get_gemini_client()
+    print(f"Testing configured Gemini model: {MODEL_NAME}")
 
-client = genai.Client(
-    api_key=os.getenv("GEMINI_API_KEY")
-)
+    response = client.models.generate_content(
+        model=MODEL_NAME,
+        contents="Reply with: MerchantWin AI is working."
+    )
+    print("Gemini returned a response.")
 
-models = [
-    "gemini-3.8-flash",
-    "gemini-3.5-flash-lite",
-    "gemini-3.5-flash",
-    "gemini-3.6-flash"
-]
 
-for model in models:
-
-    print(f"\nTesting model: {model}")
-
-    try:
-
-        response = client.models.generate_content(
-            model=model,
-            contents="Reply with: MerchantWin AI is working."
-        )
-
-        print("SUCCESS:", response.text)
-        print("Working model:", model)
-        break
-
-    except Exception as error:
-
-        print("FAILED")
-        print("Code:", getattr(error, "code", None))
-        print("Message:", getattr(error, "message", str(error)))
+if __name__ == "__main__":
+    main()

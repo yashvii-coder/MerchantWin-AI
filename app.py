@@ -1,5 +1,6 @@
 
 import html
+import sqlite3
 from pathlib import Path
 from urllib.parse import quote
 
@@ -7,17 +8,25 @@ import streamlit as st
 import pandas as pd
 
 from utils.config import get_config_value
+from utils.backend import (
+    BackendError,
+    BackendConfigurationError,
+    create_backend_client
+)
 from agent.sales_agent import analyze_merchant
 
 from database.db import (
-    init_db,
-    get_connection,
+    initialize_database,
     get_all_merchants,
     get_merchant,
     create_merchant,
     get_ai_analysis,
     get_dashboard_stats,
-    get_activity_logs
+    get_activity_logs,
+    get_meetings,
+    get_available_demo_slots,
+    get_followups,
+    get_escalations
 )
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -33,7 +42,23 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-init_db()
+DATA_UNAVAILABLE = object()
+
+try:
+    BACKEND_CLIENT = create_backend_client()
+    DATA_BACKEND_ERROR = None
+except BackendConfigurationError as error:
+    BACKEND_CLIENT = None
+    DATA_BACKEND_ERROR = str(error)
+
+if BACKEND_CLIENT is None and DATA_BACKEND_ERROR is None:
+    try:
+        initialize_database()
+    except (OSError, sqlite3.Error):
+        DATA_BACKEND_ERROR = (
+            "The local SQLite database could not be initialized. "
+            "Check database permissions and the configured database path."
+        )
 
 # Load custom CSS
 css_path = BASE_DIR / "assets" / "style.css"
@@ -49,15 +74,22 @@ if css_path.exists():
 # HELPER FUNCTIONS
 # ==============================
 
-def read_table(query, params=()):
-    conn = get_connection()
-
+def data_access(local_callback, remote_callback):
+    if DATA_BACKEND_ERROR:
+        st.error(DATA_BACKEND_ERROR)
+        return DATA_UNAVAILABLE
     try:
-        return pd.read_sql_query(
-            query, conn, params=params
+        if BACKEND_CLIENT is not None:
+            return remote_callback()
+        return local_callback()
+    except BackendError as error:
+        st.error(str(error))
+    except sqlite3.Error:
+        st.error(
+            "The local SQLite database could not complete this request. "
+            "Check the database path and permissions."
         )
-    finally:
-        conn.close()
+    return DATA_UNAVAILABLE
 
 
 def show_brand():
@@ -346,15 +378,20 @@ def merchant_portal():
                     "consent": consent
                 }
 
-                lead_id = create_merchant(data)
-
-                st.session_state["merchant_lead_id"] = lead_id
-
-                st.success(
-                    "Your enquiry has been registered!"
+                lead_id = data_access(
+                    lambda: create_merchant(data),
+                    lambda: BACKEND_CLIENT.post(
+                        "/merchants",
+                        data
+                    )
                 )
 
-                st.info(f"Your Lead ID: {lead_id}")
+                if lead_id is not DATA_UNAVAILABLE:
+                    st.session_state["merchant_lead_id"] = lead_id
+                    st.success(
+                        "Your enquiry has been registered!"
+                    )
+                    st.info(f"Your Lead ID: {lead_id}")
 
     st.divider()
 
@@ -382,7 +419,12 @@ def sales_dashboard():
         "and turn enquiries into sales opportunities."
     )
 
-    stats = get_dashboard_stats()
+    stats = data_access(
+        get_dashboard_stats,
+        lambda: BACKEND_CLIENT.get("/dashboard/stats")
+    )
+    if stats is DATA_UNAVAILABLE:
+        return
 
     c1, c2, c3, c4 = st.columns(4)
 
@@ -420,7 +462,13 @@ def sales_dashboard():
 
     st.divider()
 
-    df = pd.DataFrame(get_all_merchants())
+    merchant_records = data_access(
+        get_all_merchants,
+        lambda: BACKEND_CLIENT.get("/merchants")
+    )
+    if merchant_records is DATA_UNAVAILABLE:
+        return
+    df = pd.DataFrame(merchant_records)
 
     left, right = st.columns(2)
 
@@ -491,7 +539,13 @@ def sales_dashboard():
 
     st.subheader("Recent AI Activity")
 
-    logs = pd.DataFrame(get_activity_logs())
+    activity_records = data_access(
+        get_activity_logs,
+        lambda: BACKEND_CLIENT.get("/activity-logs")
+    )
+    if activity_records is DATA_UNAVAILABLE:
+        return
+    logs = pd.DataFrame(activity_records)
 
     if logs.empty:
 
@@ -518,7 +572,13 @@ def merchant_crm():
         "Manage and explore all merchant leads."
     )
 
-    df = pd.DataFrame(get_all_merchants())
+    merchant_records = data_access(
+        get_all_merchants,
+        lambda: BACKEND_CLIENT.get("/merchants")
+    )
+    if merchant_records is DATA_UNAVAILABLE:
+        return
+    df = pd.DataFrame(merchant_records)
 
     if df.empty:
         st.info("No merchant records found.")
@@ -635,7 +695,14 @@ def merchant_crm():
         )
     )
 
-    merchant = get_merchant(selected)
+    merchant = data_access(
+        lambda: get_merchant(selected),
+        lambda: BACKEND_CLIENT.get(
+            "/merchants/" + quote(selected, safe="")
+        )
+    )
+    if merchant is DATA_UNAVAILABLE or merchant is None:
+        return
 
     c1, c2, c3 = st.columns(3)
 
@@ -698,21 +765,13 @@ def meetings_page():
 
     st.title("Meetings")
 
-    df = read_table("""
-        SELECT
-            m.meeting_id,
-            m.lead_id,
-            b.business_name,
-            m.product,
-            s.slot_time,
-            m.status
-        FROM meetings m
-        JOIN merchants b
-            ON m.lead_id = b.lead_id
-        JOIN demo_slots s
-            ON m.slot_id = s.slot_id
-        ORDER BY s.slot_time
-    """)
+    meeting_records = data_access(
+        get_meetings,
+        lambda: BACKEND_CLIENT.get("/meetings")
+    )
+    if meeting_records is DATA_UNAVAILABLE:
+        return
+    df = pd.DataFrame(meeting_records)
 
     st.metric("Total Meetings", len(df))
 
@@ -734,15 +793,13 @@ def meetings_page():
 
     st.subheader("Available Demo Slots")
 
-    slots = read_table("""
-        SELECT slot_id, slot_time
-        FROM demo_slots
-        WHERE slot_id NOT IN (
-            SELECT slot_id FROM meetings
-        )
-        AND slot_time > datetime('now', 'localtime')
-        ORDER BY slot_time
-    """)
+    slot_records = data_access(
+        get_available_demo_slots,
+        lambda: BACKEND_CLIENT.get("/demo-slots")
+    )
+    if slot_records is DATA_UNAVAILABLE:
+        return
+    slots = pd.DataFrame(slot_records)
 
     st.dataframe(
         slots,
@@ -759,18 +816,13 @@ def followups_page():
 
     st.title("Intelligent Follow-ups")
 
-    df = read_table("""
-        SELECT
-            f.followup_id,
-            b.business_name,
-            f.followup_date,
-            f.reason,
-            f.status
-        FROM followups f
-        JOIN merchants b
-            ON f.lead_id = b.lead_id
-        ORDER BY f.followup_date
-    """)
+    followup_records = data_access(
+        get_followups,
+        lambda: BACKEND_CLIENT.get("/follow-ups")
+    )
+    if followup_records is DATA_UNAVAILABLE:
+        return
+    df = pd.DataFrame(followup_records)
 
     if df.empty:
 
@@ -797,7 +849,13 @@ def activity_page():
         "Monitor agent actions and execution results."
     )
 
-    logs = pd.DataFrame(get_activity_logs())
+    activity_records = data_access(
+        get_activity_logs,
+        lambda: BACKEND_CLIENT.get("/activity-logs")
+    )
+    if activity_records is DATA_UNAVAILABLE:
+        return
+    logs = pd.DataFrame(activity_records)
 
     if logs.empty:
 
@@ -820,18 +878,13 @@ def escalation_page():
 
     st.title("Human Escalations")
 
-    df = read_table("""
-        SELECT
-            e.escalation_id,
-            b.business_name,
-            e.reason,
-            e.status,
-            e.created_at
-        FROM escalations e
-        JOIN merchants b
-            ON e.lead_id = b.lead_id
-        ORDER BY e.created_at DESC
-    """)
+    escalation_records = data_access(
+        get_escalations,
+        lambda: BACKEND_CLIENT.get("/escalations")
+    )
+    if escalation_records is DATA_UNAVAILABLE:
+        return
+    df = pd.DataFrame(escalation_records)
 
     if df.empty:
 
@@ -871,7 +924,12 @@ def ai_intelligence_page():
         "the next best sales action."
     )
 
-    merchants = get_all_merchants()
+    merchants = data_access(
+        get_all_merchants,
+        lambda: BACKEND_CLIENT.get("/merchants")
+    )
+    if merchants is DATA_UNAVAILABLE:
+        return
 
     eligible_merchants = [
         m for m in merchants
@@ -928,7 +986,14 @@ def ai_intelligence_page():
         "ai_analysis_results",
         {}
     )
-    persisted_result = get_ai_analysis(selected_id)
+    persisted_result = data_access(
+        lambda: get_ai_analysis(selected_id),
+        lambda: BACKEND_CLIENT.get(
+            "/ai-analyses/" + quote(selected_id, safe="")
+        )
+    )
+    if persisted_result is DATA_UNAVAILABLE:
+        return
 
     if persisted_result is not None:
         analysis_cache[selected_id] = persisted_result
@@ -944,8 +1009,16 @@ def ai_intelligence_page():
             "Gemini is analyzing merchant requirements..."
         ):
 
-            generated_result = analyze_merchant(selected_id)
+            generated_result = data_access(
+                lambda: analyze_merchant(selected_id),
+                lambda: BACKEND_CLIENT.post(
+                    "/tools/analyze-lead",
+                    {"lead_id": selected_id}
+                )
+            )
 
+        if generated_result is DATA_UNAVAILABLE:
+            return
         if generated_result["success"]:
             analysis_cache[selected_id] = generated_result
         else:
@@ -1104,7 +1177,14 @@ with st.sidebar:
 
     st.divider()
 
-    st.caption("● Database connected")
+    if DATA_BACKEND_ERROR:
+        st.error("Data service setup required")
+    elif BACKEND_CLIENT is not None:
+        st.caption("● Shared FastAPI data source configured")
+    else:
+        st.caption(
+            "● Local SQLite demo mode; separate deployments do not sync"
+        )
 
     st.caption(
         "Hackathon Prototype | Demo Mode"

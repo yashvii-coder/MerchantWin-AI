@@ -26,7 +26,10 @@ from utils.config import get_config_value
 logger = logging.getLogger(__name__)
 
 
-MODEL_NAME = "gemini-3.5-flash-lite"
+MODEL_NAME = (
+    get_config_value("GEMINI_MODEL")
+    or "gemini-3.5-flash-lite"
+)
 
 KNOWLEDGE_BASE_PATH = (
     Path(__file__).resolve().parent.parent

@@ -1,11 +1,7 @@
 
-import os
 import secrets
 
-from pathlib import Path
 from typing import Literal
-
-from dotenv import load_dotenv
 
 from fastapi import (
     FastAPI,
@@ -17,13 +13,21 @@ from fastapi.security import APIKeyHeader
 from pydantic import BaseModel, Field, StrictBool
 
 from database.db import (
-    init_db,
-    seed_demo_slots,
+    initialize_database,
+    get_all_merchants,
     get_merchant,
-    get_dashboard_stats
+    get_dashboard_stats,
+    get_activity_logs,
+    get_meetings,
+    get_available_demo_slots,
+    get_followups,
+    get_escalations,
+    get_ai_analysis,
+    create_merchant
 )
 
 from agent.sales_agent import analyze_merchant
+from utils.config import get_config_value
 
 from tools.sales_tools import (
     get_available_slots,
@@ -40,15 +44,11 @@ from tools.sales_tools import (
 # ENVIRONMENT CONFIGURATION
 # ==============================
 
-BASE_DIR = Path(__file__).resolve().parent
-
-load_dotenv(BASE_DIR / ".env")
-
-BACKEND_API_KEY = os.getenv("BACKEND_API_KEY")
+BACKEND_API_KEY = get_config_value("BACKEND_API_KEY")
 
 if not BACKEND_API_KEY:
     raise RuntimeError(
-        "BACKEND_API_KEY is missing from .env"
+        "BACKEND_API_KEY is missing from the environment or .env"
     )
 
 
@@ -65,8 +65,7 @@ app = FastAPI(
     version="1.0.0"
 )
 
-init_db()
-seed_demo_slots()
+initialize_database()
 
 
 # ==============================
@@ -163,6 +162,22 @@ class ConversationRequest(LeadRequest):
         min_length=1,
         max_length=1000
     )
+
+
+class MerchantCreate(BaseModel):
+
+    owner_name: str = Field(min_length=1, max_length=200)
+    business_name: str = Field(min_length=1, max_length=200)
+    business_type: str = Field(min_length=1, max_length=100)
+    city: str = Field(min_length=1, max_length=150)
+    monthly_revenue: float = Field(ge=0)
+    daily_transactions: int = Field(ge=0)
+    payment_method: str = Field(min_length=1, max_length=100)
+    interested_product: str = Field(min_length=1, max_length=100)
+    interest_level: Literal["High", "Medium", "Low"]
+    preferred_language: str = Field(min_length=1, max_length=100)
+    pain_point: str = Field(default="", max_length=2000)
+    consent: StrictBool
 
 
 # ==============================
@@ -370,3 +385,92 @@ def conversation_save(
 def dashboard_stats():
 
     return get_dashboard_stats()
+
+
+@app.get(
+    "/merchants",
+    dependencies=[Depends(authenticate)]
+)
+def merchant_list():
+
+    return get_all_merchants()
+
+
+@app.get(
+    "/merchants/{lead_id}",
+    dependencies=[Depends(authenticate)]
+)
+def merchant_profile(lead_id: str):
+
+    merchant = get_merchant(lead_id)
+
+    if not merchant:
+        raise HTTPException(
+            status_code=404,
+            detail="Merchant not found"
+        )
+
+    return merchant
+
+
+@app.post(
+    "/merchants",
+    dependencies=[Depends(authenticate)]
+)
+def merchant_create(request: MerchantCreate):
+
+    return create_merchant(request.model_dump())
+
+
+@app.get(
+    "/activity-logs",
+    dependencies=[Depends(authenticate)]
+)
+def activity_logs():
+
+    return get_activity_logs()
+
+
+@app.get(
+    "/meetings",
+    dependencies=[Depends(authenticate)]
+)
+def meeting_list():
+
+    return get_meetings()
+
+
+@app.get(
+    "/demo-slots",
+    dependencies=[Depends(authenticate)]
+)
+def demo_slot_list():
+
+    return get_available_demo_slots()
+
+
+@app.get(
+    "/follow-ups",
+    dependencies=[Depends(authenticate)]
+)
+def followup_list():
+
+    return get_followups()
+
+
+@app.get(
+    "/escalations",
+    dependencies=[Depends(authenticate)]
+)
+def escalation_list():
+
+    return get_escalations()
+
+
+@app.get(
+    "/ai-analyses/{lead_id}",
+    dependencies=[Depends(authenticate)]
+)
+def persisted_analysis(lead_id: str):
+
+    return get_ai_analysis(lead_id)

@@ -4,12 +4,20 @@ import sqlite3
 import csv
 import uuid
 
+from contextlib import contextmanager
 from pathlib import Path
 from datetime import datetime, timedelta
 
+from utils.config import get_config_value
+
 # Project paths
 BASE_DIR = Path(__file__).resolve().parent.parent
-DB_PATH = BASE_DIR / "database" / "merchantwin.db"
+configured_db_path = get_config_value("MERCHANTWIN_DB_PATH")
+DB_PATH = Path(configured_db_path).expanduser() if configured_db_path else (
+    BASE_DIR / "database" / "merchantwin.db"
+)
+if not DB_PATH.is_absolute():
+    DB_PATH = BASE_DIR / DB_PATH
 CSV_PATH = BASE_DIR / "data" / "leads.csv"
 
 
@@ -18,10 +26,24 @@ CSV_PATH = BASE_DIR / "data" / "leads.csv"
 # ==============================
 
 def get_connection():
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(DB_PATH, timeout=10)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     return conn
+
+
+@contextmanager
+def db_connection():
+    conn = get_connection()
+    try:
+        yield conn
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
 
 
 # ==============================
@@ -30,7 +52,7 @@ def get_connection():
 
 def init_db():
 
-    with get_connection() as conn:
+    with db_connection() as conn:
 
         conn.executescript("""
         CREATE TABLE IF NOT EXISTS merchants (
@@ -142,7 +164,7 @@ def import_merchants():
 
         records = list(csv.DictReader(file))
 
-    with get_connection() as conn:
+    with db_connection() as conn:
 
         before = conn.execute(
             "SELECT COUNT(*) FROM merchants"
@@ -218,7 +240,7 @@ def import_merchants():
 
 def get_all_merchants():
 
-    with get_connection() as conn:
+    with db_connection() as conn:
 
         rows = conn.execute("""
             SELECT * FROM merchants
@@ -230,7 +252,7 @@ def get_all_merchants():
 
 def get_merchant(lead_id):
 
-    with get_connection() as conn:
+    with db_connection() as conn:
 
         row = conn.execute("""
             SELECT * FROM merchants
@@ -255,7 +277,7 @@ def create_merchant(data):
 
     status = "New" if consent else "Do Not Contact"
 
-    with get_connection() as conn:
+    with db_connection() as conn:
 
         conn.execute("""
             INSERT INTO merchants (
@@ -329,7 +351,7 @@ def update_lead_analysis(
     if not isinstance(score, int) or not 0 <= score <= 100:
         raise ValueError("Score must be an integer from 0 to 100")
 
-    with get_connection() as conn:
+    with db_connection() as conn:
 
         cursor = conn.execute("""
             UPDATE merchants
@@ -374,7 +396,7 @@ def save_ai_analysis(lead_id, result):
         ensure_ascii=False
     )
 
-    with get_connection() as conn:
+    with db_connection() as conn:
 
         conn.execute("""
             INSERT INTO lead_analyses (
@@ -394,7 +416,7 @@ def save_ai_analysis(lead_id, result):
 
 def get_ai_analysis(lead_id):
 
-    with get_connection() as conn:
+    with db_connection() as conn:
 
         row = conn.execute("""
             SELECT result_json
@@ -419,7 +441,7 @@ def log_activity(
     result="Success"
 ):
 
-    with get_connection() as conn:
+    with db_connection() as conn:
 
         conn.execute("""
             INSERT INTO activity_logs (
@@ -436,7 +458,7 @@ def log_activity(
 
 def get_activity_logs():
 
-    with get_connection() as conn:
+    with db_connection() as conn:
 
         rows = conn.execute("""
             SELECT * FROM activity_logs
@@ -452,7 +474,7 @@ def get_activity_logs():
 
 def seed_demo_slots():
 
-    with get_connection() as conn:
+    with db_connection() as conn:
 
         for day in range(1, 4):
 
@@ -483,13 +505,93 @@ def seed_demo_slots():
     print("Simulated demo slots initialized.")
 
 
+def get_meetings():
+
+    with db_connection() as conn:
+
+        rows = conn.execute("""
+            SELECT
+                m.meeting_id,
+                m.lead_id,
+                b.business_name,
+                m.product,
+                s.slot_time,
+                m.status
+            FROM meetings m
+            JOIN merchants b
+                ON m.lead_id = b.lead_id
+            JOIN demo_slots s
+                ON m.slot_id = s.slot_id
+            ORDER BY s.slot_time
+        """).fetchall()
+
+    return [dict(row) for row in rows]
+
+
+def get_available_demo_slots():
+
+    with db_connection() as conn:
+
+        rows = conn.execute("""
+            SELECT slot_id, slot_time
+            FROM demo_slots
+            WHERE slot_id NOT IN (
+                SELECT slot_id FROM meetings
+            )
+            AND slot_time > datetime('now', 'localtime')
+            ORDER BY slot_time
+        """).fetchall()
+
+    return [dict(row) for row in rows]
+
+
+def get_followups():
+
+    with db_connection() as conn:
+
+        rows = conn.execute("""
+            SELECT
+                f.followup_id,
+                b.business_name,
+                f.followup_date,
+                f.reason,
+                f.status
+            FROM followups f
+            JOIN merchants b
+                ON f.lead_id = b.lead_id
+            ORDER BY f.followup_date
+        """).fetchall()
+
+    return [dict(row) for row in rows]
+
+
+def get_escalations():
+
+    with db_connection() as conn:
+
+        rows = conn.execute("""
+            SELECT
+                e.escalation_id,
+                b.business_name,
+                e.reason,
+                e.status,
+                e.created_at
+            FROM escalations e
+            JOIN merchants b
+                ON e.lead_id = b.lead_id
+            ORDER BY e.created_at DESC
+        """).fetchall()
+
+    return [dict(row) for row in rows]
+
+
 # ==============================
 # DASHBOARD METRICS
 # ==============================
 
 def get_dashboard_stats():
 
-    with get_connection() as conn:
+    with db_connection() as conn:
 
         return {
             "total_merchants": conn.execute(
@@ -524,15 +626,31 @@ def get_dashboard_stats():
         }
 
 
+def initialize_database():
+    init_db()
+
+    with db_connection() as conn:
+        merchant_count = conn.execute(
+            "SELECT COUNT(*) FROM merchants"
+        ).fetchone()[0]
+        slot_count = conn.execute(
+            "SELECT COUNT(*) FROM demo_slots"
+        ).fetchone()[0]
+
+    if merchant_count == 0:
+        import_merchants()
+
+    if slot_count == 0:
+        seed_demo_slots()
+
+
 # ==============================
 # INITIALIZE PROJECT DATABASE
 # ==============================
 
 if __name__ == "__main__":
 
-    init_db()
-    import_merchants()
-    seed_demo_slots()
+    initialize_database()
 
     print("\nDashboard statistics:")
 
