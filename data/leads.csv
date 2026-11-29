@@ -1,0 +1,101 @@
+lead_id,owner_name,business_name,business_type,city,monthly_revenue,daily_transactions,payment_method,pain_point,interested_product,interest_level,preferred_language,lead_source,consent,status,lead_score,next_action,created_at
+L001,Manoj Gupta,Gupta Daily Needs,Retail Store,Pune,310000,289,Cash Only,Need to accept digital payments,QR Code,Medium,English,Website Enquiry,True,New,,Pending Analysis,2026-11-27 10:57:57
+L002,Neha Singh,Singh Sweet Treats,Bakery,Jaipur,1120000,122,Cash and Card,Missed payment notifications,Soundbox,Medium,English,Referral,True,New,,Pending Analysis,2026-11-07 10:57:57
+L003,Anjali Verma,Verma Salon,Salon,Ahmedabad,310000,57,Cash and Card,Difficulty confirming UPI payments,Soundbox,High,Hindi,Marketing Campaign,False,Do Not Contact,,Do Not Contact,2026-11-04 10:57:57
+L004,Rajesh Joshi,Joshi Bakery,Bakery,Bengaluru,970000,108,Cash Only,Customers prefer cashless payments,QR Code,High,English,Marketing Campaign,True,New,,Pending Analysis,2026-11-27 10:57:57
+L005,Deepak Singh,Singh Restaurant,Restaurant,Ahmedabad,460000,199,UPI,Need to accept digital payments,QR Code,High,Hindi,Website Enquiry,True,New,,Pending Analysis,2026-11-10 10:57:57
+L006,Manoj Patel,Patel Sweet Treats,Bakery,Surat,740000,295,Cash and UPI,Difficulty confirming UPI payments,Soundbox,Medium,English,Referral,True,New,,Pending Analysis,2026-11-03 10:57:57
+L007,Rajesh Verma,Verma Digital World,Electronics Store,Nagpur,850000,118,Cash and Card,Missed payment notifications,Soundbox,Medium,Hinglish,CSV Import,True,New,,Pending Analysis,2026-11-25 10:57:57
+L008,Suresh Patel,Patel Healthcare,Pharmacy,Nagpur,1140000,214,UPI,Need to accept card payments,POS Machine,High,English,CSV Import,True,New,,Pending Analysis,2026-11-27 10:57:57
+L009,Kiran Sharma,Sharma Kitchen,Restaurant,Surat,210000,207,Cash and Card,High volume of card transactions,POS Machine,Medium,Hindi,Marketing Campaign,True,New,,Pending Analysis,2026-11-12 10:57:57
+L010,Deepak Sharma,Sharma Food Corner,Restaurant,Ahmedabad,330000,160,Cash and Card,Need to accept card payments,POS Machine,High,English,Marketing Campaign,True,New,,Pending Analysis,2026-11-13 10:57:57
+L011,Kiran Patel,Patel Bakery,Bakery,Jaipur,550000,88,UPI,Unsure which payment solution to use,Undecided,Low,Hinglish,Website Enquiry,True,New,,Pending Analysis,2026-11-10 10:57:57
+L012,Rahul Joshi,Joshi General Store,Retail Store,Bengaluru,660000,39,Cash and UPI,Need to accept digital payments,QR Code,Low,English,Website Enquiry,True,New,,Pending Analysis,2026-11-06 10:57:57
+L013,Vikram Gupta,Gupta Bakery,Bakery,Jaipur,470000,145,"Cash, UPI and Card",Difficulty confirming UPI payments,Soundbox,Low,Hindi,Referral,True,New,,Pending Analysis,2026-10-31 10:57:57
+L014,Pooja Singh,Singh Beauty Studio,Salon,Hyderabad,1370000,241,Cash Only,High volume of card transactions,POS Machine,High,English,Marketing Campaign,True,New,,Pending Analysis,2026-11-29 10:57:57
+L015,Rohit Yadav,Yadav Healthcare,Pharmacy,Mumbai,630000,44,Cash Only,Difficulty confirming UPI payments,Soundbox,Low,English,Referral,True,New,,Pending Analysis,2026-11-21 10:57:57
+L016,Manoj Joshi,Joshi Healthcare,Pharmacy,Nagpur,1260000,134,Cash and Card,Difficulty confirming UPI payments,Soundbox,Low,English,Website Enquiry,True,New,,Pending Analysis,2026-11-26 10:57:57
+L017,Manoj Mehta,Mehta Garments,Clothing Store,Mumbai,300000,41,Cash and Card,Customers prefer cashless payments,QR Code,Medium,English,Referral,True,New,,Pending Analysis,2026-11-23 10:57:57
+L018,Neha Yadav,Yadav Grocery,Grocery Store,Hyderabad,680000,48,Cash and Card,Customers prefer cashless payments,QR Code,Low,Hinglish,Website Enquiry,True,New,,Pending Analysis,2026-11-28 10:57:57
+L019,Manoj Yadav,Yadav General Store,Retail Store,Pune,1090000,258,Cash and Card,Unsure which payment solution to use,Undecided,High,Hindi,Website Enquiry,True,New,,Pending Analysis,2026-11-24 10:57:57
+L020,Anjali Sharma,Sharma Digital World,Electronics Store,Bengaluru,1130000,294,Cash and Card,Unsure which payment solution to use,Undecided,High,Hindi,Referral,True,New,,Pending Analysis,2026-10-30 10:57:57
+L021,Rajesh Jain,Jain Bakery,Bakery,Mumbai,1270000,267,"Cash, UPI and Card",High volume of card transactions,POS Machine,High,Hinglish,Website Enquiry,True,New,,Pending Analysis,2026-11-02 10:57:57
+L022,Priya Gupta,Gupta Food Corner,Restaurant,Thane,1500000,136,"Cash, UPI and Card",Unsure which payment solution to use,Undecided,Medium,Hinglish,Website Enquiry,True,New,,Pending Analysis,2026-11-16 10:57:57
+L023,Manoj Jain,Jain Cake House,Bakery,Ahmedabad,660000,145,Cash and Card,Need to accept digital payments,QR Code,High,Hinglish,Marketing Campaign,True,New,,Pending Analysis,2026-11-15 10:57:57
+L024,Rahul Gupta,Gupta Supermart,Retail Store,Thane,230000,285,Cash and UPI,Need to accept card payments,POS Machine,Medium,English,Marketing Campaign,False,Do Not Contact,,Do Not Contact,2026-11-01 10:57:57
+L025,Amit Singh,Singh Garments,Clothing Store,Jaipur,820000,280,Cash Only,Difficulty confirming UPI payments,Soundbox,Medium,Hinglish,Marketing Campaign,True,New,,Pending Analysis,2026-10-31 10:57:57
+L026,Manoj Gupta,Gupta Coffee House,Cafe,Jaipur,440000,149,UPI,Missed payment notifications,Soundbox,Medium,Hinglish,Marketing Campaign,True,New,,Pending Analysis,2026-11-23 10:57:57
+L027,Manoj Shah,Shah Cake House,Bakery,Mumbai,280000,226,UPI,Need to accept digital payments,QR Code,High,Hindi,Referral,False,Do Not Contact,,Do Not Contact,2026-11-09 10:57:57
+L028,Suresh Patel,Patel Provision Store,Grocery Store,Mumbai,330000,48,Cash and UPI,High volume of card transactions,POS Machine,Medium,Hindi,Referral,True,New,,Pending Analysis,2026-11-16 10:57:57
+L029,Priya Sharma,Sharma Beauty Studio,Salon,Mumbai,960000,117,Cash and UPI,Unsure which payment solution to use,Undecided,Medium,Hindi,CSV Import,False,Do Not Contact,,Do Not Contact,2026-11-10 10:57:57
+L030,Sneha Patel,Patel Medical Store,Pharmacy,Surat,110000,101,UPI,Unsure which payment solution to use,Undecided,Low,Hindi,Referral,True,New,,Pending Analysis,2026-11-21 10:57:57
+L031,Priya Gupta,Gupta Electronics,Electronics Store,Delhi,1220000,189,UPI,Unsure which payment solution to use,Undecided,Low,English,Referral,True,New,,Pending Analysis,2026-11-29 10:57:57
+L032,Manoj Singh,Singh Digital World,Electronics Store,Bengaluru,940000,270,Cash and Card,Need to accept digital payments,QR Code,Medium,Hinglish,Marketing Campaign,True,New,,Pending Analysis,2026-10-30 10:57:57
+L033,Rajesh Gupta,Gupta Salon,Salon,Bengaluru,140000,65,"Cash, UPI and Card",Need to accept card payments,POS Machine,Medium,Hinglish,Marketing Campaign,False,Do Not Contact,,Do Not Contact,2026-11-16 10:57:57
+L034,Rohit Yadav,Yadav Restaurant,Restaurant,Mumbai,1160000,10,"Cash, UPI and Card",Need to accept card payments,POS Machine,Low,Hinglish,Referral,True,New,,Pending Analysis,2026-11-18 10:57:57
+L035,Anjali Gupta,Gupta Collection,Clothing Store,Thane,810000,269,UPI,Need to accept digital payments,QR Code,Medium,Hindi,CSV Import,True,New,,Pending Analysis,2026-11-07 10:57:57
+L036,Suresh Yadav,Yadav Cafe,Cafe,Surat,490000,164,Cash and Card,Customers prefer cashless payments,QR Code,Medium,English,Marketing Campaign,True,New,,Pending Analysis,2026-11-20 10:57:57
+L037,Neha Mehta,Mehta Garments,Clothing Store,Delhi,1350000,252,Cash and UPI,Customers prefer cashless payments,QR Code,Medium,Hindi,Marketing Campaign,True,New,,Pending Analysis,2026-11-27 10:57:57
+L038,Deepak Singh,Singh Salon,Salon,Mumbai,160000,135,Cash and Card,Unsure which payment solution to use,Undecided,Medium,English,CSV Import,True,New,,Pending Analysis,2026-11-16 10:57:57
+L039,Riya Jain,Jain Healthcare,Pharmacy,Surat,670000,85,Cash Only,High volume of card transactions,POS Machine,Low,English,CSV Import,True,New,,Pending Analysis,2026-11-22 10:57:57
+L040,Priya Yadav,Yadav Grocery,Grocery Store,Thane,1210000,78,Cash and Card,Need to accept card payments,POS Machine,Medium,Hinglish,Marketing Campaign,True,New,,Pending Analysis,2026-10-30 10:57:57
+L041,Kiran Joshi,Joshi Cake House,Bakery,Hyderabad,450000,253,Cash and Card,Unsure which payment solution to use,Undecided,High,English,Marketing Campaign,False,Do Not Contact,,Do Not Contact,2026-11-05 10:57:57
+L042,Kiran Yadav,Yadav Provision Store,Grocery Store,Thane,780000,130,UPI,Difficulty confirming UPI payments,Soundbox,High,Hinglish,Website Enquiry,True,New,,Pending Analysis,2026-11-25 10:57:57
+L043,Priya Singh,Singh Mobile Store,Electronics Store,Thane,1110000,218,UPI,Difficulty confirming UPI payments,Soundbox,Medium,Hindi,Website Enquiry,True,New,,Pending Analysis,2026-11-23 10:57:57
+L044,Deepak Mehta,Mehta Mobile Store,Electronics Store,Nagpur,1020000,254,Cash Only,High volume of card transactions,POS Machine,Low,Hindi,CSV Import,True,New,,Pending Analysis,2026-11-02 10:57:57
+L045,Riya Mehta,Mehta Sweet Treats,Bakery,Nagpur,610000,259,Cash and UPI,High volume of card transactions,POS Machine,High,Hindi,Website Enquiry,True,New,,Pending Analysis,2026-11-17 10:57:57
+L046,Rahul Mehta,Mehta Coffee House,Cafe,Jaipur,110000,211,"Cash, UPI and Card",Difficulty confirming UPI payments,Soundbox,Medium,English,Website Enquiry,False,Do Not Contact,,Do Not Contact,2026-11-09 10:57:57
+L047,Anjali Patel,Patel Grocery,Grocery Store,Ahmedabad,590000,242,UPI,Missed payment notifications,Soundbox,High,Hindi,Marketing Campaign,True,New,,Pending Analysis,2026-11-05 10:57:57
+L048,Deepak Mehta,Mehta Salon,Salon,Jaipur,180000,189,Cash and UPI,Customers prefer cashless payments,QR Code,Medium,Hinglish,Website Enquiry,True,New,,Pending Analysis,2026-11-05 10:57:57
+L049,Rajesh Singh,Singh Medical Store,Pharmacy,Pune,1260000,68,"Cash, UPI and Card",Need to accept card payments,POS Machine,Low,Hindi,Marketing Campaign,True,New,,Pending Analysis,2026-11-05 10:57:57
+L050,Rahul Patel,Patel Kitchen,Restaurant,Mumbai,840000,202,Cash and Card,Need to accept digital payments,QR Code,Low,English,Website Enquiry,True,New,,Pending Analysis,2026-11-11 10:57:57
+L051,Sneha Singh,Singh Food Corner,Restaurant,Nagpur,350000,299,Cash Only,Unsure which payment solution to use,Undecided,High,Hindi,Marketing Campaign,True,New,,Pending Analysis,2026-11-27 10:57:57
+L052,Pooja Verma,Verma Supermart,Retail Store,Surat,970000,245,Cash and UPI,Unsure which payment solution to use,Undecided,Medium,Hinglish,Marketing Campaign,True,New,,Pending Analysis,2026-11-10 10:57:57
+L053,Kiran Yadav,Yadav Fresh Mart,Grocery Store,Nagpur,730000,175,Cash and UPI,Customers prefer cashless payments,QR Code,Low,English,Marketing Campaign,True,New,,Pending Analysis,2026-11-01 10:57:57
+L054,Vikram Singh,Singh Provision Store,Grocery Store,Ahmedabad,120000,263,UPI,Need to accept card payments,POS Machine,High,English,Marketing Campaign,True,New,,Pending Analysis,2026-11-04 10:57:57
+L055,Suresh Verma,Verma Makeover,Salon,Jaipur,70000,274,Cash and UPI,High volume of card transactions,POS Machine,High,Hinglish,CSV Import,True,New,,Pending Analysis,2026-11-14 10:57:57
+L056,Pooja Singh,Singh Provision Store,Grocery Store,Mumbai,280000,160,Cash and UPI,High volume of card transactions,POS Machine,Medium,English,Marketing Campaign,True,New,,Pending Analysis,2026-11-08 10:57:57
+L057,Rohit Verma,Verma Provision Store,Grocery Store,Jaipur,890000,190,Cash and Card,Need to accept card payments,POS Machine,High,Hindi,Referral,True,New,,Pending Analysis,2026-11-26 10:57:57
+L058,Sneha Singh,Singh Fashion,Clothing Store,Pune,540000,120,Cash and Card,High volume of card transactions,POS Machine,High,Hinglish,Marketing Campaign,True,New,,Pending Analysis,2026-11-26 10:57:57
+L059,Deepak Singh,Singh Salon,Salon,Mumbai,1410000,74,UPI,Need to accept digital payments,QR Code,High,English,Marketing Campaign,True,New,,Pending Analysis,2026-11-07 10:57:57
+L060,Priya Joshi,Joshi Kitchen,Restaurant,Hyderabad,1170000,184,Cash and UPI,Need to accept card payments,POS Machine,Low,Hindi,CSV Import,True,New,,Pending Analysis,2026-11-26 10:57:57
+L061,Deepak Gupta,Gupta Digital World,Electronics Store,Mumbai,430000,86,"Cash, UPI and Card",Missed payment notifications,Soundbox,Low,English,Referral,True,New,,Pending Analysis,2026-11-26 10:57:57
+L062,Pooja Mehta,Mehta Healthcare,Pharmacy,Hyderabad,810000,229,UPI,Customers prefer cashless payments,QR Code,Medium,English,Website Enquiry,True,New,,Pending Analysis,2026-10-30 10:57:57
+L063,Kiran Singh,Singh Pharmacy,Pharmacy,Delhi,490000,292,Cash Only,High volume of card transactions,POS Machine,High,Hindi,CSV Import,True,New,,Pending Analysis,2026-11-07 10:57:57
+L064,Rohit Joshi,Joshi Salon,Salon,Bengaluru,1210000,46,Cash and UPI,Difficulty confirming UPI payments,Soundbox,Low,Hinglish,Referral,True,New,,Pending Analysis,2026-11-16 10:57:57
+L065,Amit Yadav,Yadav Healthcare,Pharmacy,Pune,230000,40,Cash and UPI,Difficulty confirming UPI payments,Soundbox,Low,Hinglish,Marketing Campaign,False,Do Not Contact,,Do Not Contact,2026-11-15 10:57:57
+L066,Amit Joshi,Joshi Makeover,Salon,Jaipur,1430000,262,Cash and Card,Customers prefer cashless payments,QR Code,High,English,CSV Import,False,Do Not Contact,,Do Not Contact,2026-11-06 10:57:57
+L067,Rahul Jain,Jain Salon,Salon,Nagpur,100000,147,"Cash, UPI and Card",Missed payment notifications,Soundbox,High,English,CSV Import,True,New,,Pending Analysis,2026-11-13 10:57:57
+L068,Manoj Joshi,Joshi Salon,Salon,Hyderabad,280000,250,UPI,Need to accept card payments,POS Machine,Medium,Hindi,Website Enquiry,True,New,,Pending Analysis,2026-11-02 10:57:57
+L069,Priya Verma,Verma Mobile Store,Electronics Store,Surat,1450000,28,Cash and Card,Customers prefer cashless payments,QR Code,High,Hindi,Marketing Campaign,True,New,,Pending Analysis,2026-11-26 10:57:57
+L070,Kiran Mehta,Mehta Bakery,Bakery,Hyderabad,1100000,37,Cash and UPI,High volume of card transactions,POS Machine,Medium,Hinglish,CSV Import,True,New,,Pending Analysis,2026-11-09 10:57:57
+L071,Vikram Sharma,Sharma Pharmacy,Pharmacy,Bengaluru,1170000,258,Cash Only,Need to accept card payments,POS Machine,High,Hinglish,Referral,True,New,,Pending Analysis,2026-11-07 10:57:57
+L072,Priya Shah,Shah Bakery,Bakery,Delhi,340000,246,Cash Only,Need to accept card payments,POS Machine,Medium,English,CSV Import,True,New,,Pending Analysis,2026-10-31 10:57:57
+L073,Sneha Shah,Shah Sweet Treats,Bakery,Hyderabad,1250000,134,Cash and Card,Need to accept digital payments,QR Code,Medium,Hindi,Referral,True,New,,Pending Analysis,2026-10-31 10:57:57
+L074,Rohit Yadav,Yadav Cafe,Cafe,Surat,920000,269,UPI,Need to accept digital payments,QR Code,Low,Hindi,Marketing Campaign,True,New,,Pending Analysis,2026-11-03 10:57:57
+L075,Rohit Jain,Jain Grocery,Grocery Store,Ahmedabad,900000,292,"Cash, UPI and Card",Customers prefer cashless payments,QR Code,Medium,Hindi,Referral,True,New,,Pending Analysis,2026-11-07 10:57:57
+L076,Neha Jain,Jain Electronics,Electronics Store,Mumbai,860000,252,Cash and Card,Unsure which payment solution to use,Undecided,Medium,Hinglish,Referral,True,New,,Pending Analysis,2026-11-14 10:57:57
+L077,Rajesh Patel,Patel Sweet Treats,Bakery,Hyderabad,300000,279,Cash and Card,Need to accept digital payments,QR Code,High,English,CSV Import,True,New,,Pending Analysis,2026-11-02 10:57:57
+L078,Manoj Patel,Patel Restaurant,Restaurant,Ahmedabad,1060000,51,UPI,Unsure which payment solution to use,Undecided,Low,Hinglish,CSV Import,False,Do Not Contact,,Do Not Contact,2026-10-30 10:57:57
+L079,Rahul Joshi,Joshi Bakery,Bakery,Bengaluru,630000,56,Cash and Card,Need to accept card payments,POS Machine,Low,Hinglish,Website Enquiry,True,New,,Pending Analysis,2026-11-15 10:57:57
+L080,Priya Shah,Shah General Store,Retail Store,Bengaluru,960000,201,Cash and Card,Need to accept digital payments,QR Code,High,Hinglish,CSV Import,True,New,,Pending Analysis,2026-11-11 10:57:57
+L081,Manoj Patel,Patel Cafe,Cafe,Surat,660000,264,"Cash, UPI and Card",Missed payment notifications,Soundbox,High,Hindi,Marketing Campaign,True,New,,Pending Analysis,2026-11-15 10:57:57
+L082,Suresh Sharma,Sharma Fresh Mart,Grocery Store,Thane,1180000,186,"Cash, UPI and Card",High volume of card transactions,POS Machine,High,Hindi,Marketing Campaign,True,New,,Pending Analysis,2026-11-15 10:57:57
+L083,Deepak Shah,Shah Pharmacy,Pharmacy,Delhi,1020000,193,"Cash, UPI and Card",Unsure which payment solution to use,Undecided,High,Hinglish,Marketing Campaign,True,New,,Pending Analysis,2026-11-29 10:57:57
+L084,Deepak Mehta,Mehta Salon,Salon,Mumbai,1320000,156,Cash and UPI,Need to accept card payments,POS Machine,Medium,Hindi,Referral,True,New,,Pending Analysis,2026-11-09 10:57:57
+L085,Neha Jain,Jain Makeover,Salon,Pune,290000,30,UPI,Unsure which payment solution to use,Undecided,Low,English,Marketing Campaign,True,New,,Pending Analysis,2026-11-06 10:57:57
+L086,Priya Gupta,Gupta Beauty Studio,Salon,Delhi,380000,286,UPI,High volume of card transactions,POS Machine,Medium,Hindi,Referral,True,New,,Pending Analysis,2026-11-21 10:57:57
+L087,Riya Joshi,Joshi Makeover,Salon,Thane,1240000,48,Cash and UPI,Unsure which payment solution to use,Undecided,Low,English,CSV Import,True,New,,Pending Analysis,2026-10-30 10:57:57
+L088,Deepak Yadav,Yadav Fashion,Clothing Store,Bengaluru,1420000,73,Cash and Card,Unsure which payment solution to use,Undecided,Medium,Hinglish,Marketing Campaign,True,New,,Pending Analysis,2026-11-11 10:57:57
+L089,Anjali Verma,Verma Food Corner,Restaurant,Nagpur,1480000,177,"Cash, UPI and Card",Difficulty confirming UPI payments,Soundbox,High,English,CSV Import,True,New,,Pending Analysis,2026-10-31 10:57:57
+L090,Sneha Shah,Shah Electronics,Electronics Store,Mumbai,820000,262,Cash Only,Difficulty confirming UPI payments,Soundbox,High,Hinglish,Referral,True,New,,Pending Analysis,2026-11-17 10:57:57
+L091,Vikram Verma,Verma Cake House,Bakery,Pune,1110000,60,Cash and Card,Need to accept card payments,POS Machine,Medium,Hindi,Website Enquiry,True,New,,Pending Analysis,2026-11-07 10:57:57
+L092,Rahul Singh,Singh Fresh Mart,Grocery Store,Thane,990000,288,UPI,Difficulty confirming UPI payments,Soundbox,High,Hindi,Referral,True,New,,Pending Analysis,2026-10-30 10:57:57
+L093,Amit Joshi,Joshi Food Corner,Restaurant,Nagpur,100000,35,UPI,Difficulty confirming UPI payments,Soundbox,High,English,Referral,True,New,,Pending Analysis,2026-11-27 10:57:57
+L094,Deepak Yadav,Yadav Healthcare,Pharmacy,Delhi,890000,85,"Cash, UPI and Card",Difficulty confirming UPI payments,Soundbox,High,English,Referral,True,New,,Pending Analysis,2026-11-12 10:57:57
+L095,Suresh Patel,Patel Food Corner,Restaurant,Mumbai,960000,131,"Cash, UPI and Card",Unsure which payment solution to use,Undecided,High,English,Marketing Campaign,True,New,,Pending Analysis,2026-11-28 10:57:57
+L096,Priya Mehta,Mehta Bakery,Bakery,Hyderabad,970000,272,"Cash, UPI and Card",High volume of card transactions,POS Machine,High,Hinglish,Referral,True,New,,Pending Analysis,2026-10-30 10:57:57
+L097,Rohit Sharma,Sharma Cake House,Bakery,Mumbai,200000,255,Cash and Card,Customers prefer cashless payments,QR Code,Medium,English,CSV Import,True,New,,Pending Analysis,2026-11-07 10:57:57
+L098,Riya Joshi,Joshi Kitchen,Restaurant,Thane,370000,150,"Cash, UPI and Card",Need to accept digital payments,QR Code,Medium,Hinglish,Marketing Campaign,True,New,,Pending Analysis,2026-11-17 10:57:57
+L099,Rohit Yadav,Yadav Beauty Studio,Salon,Thane,340000,292,Cash and UPI,Need to accept card payments,POS Machine,Medium,English,CSV Import,True,New,,Pending Analysis,2026-11-19 10:57:57
+L100,Deepak Joshi,Joshi Digital World,Electronics Store,Surat,850000,140,UPI,High volume of card transactions,POS Machine,Low,Hinglish,CSV Import,True,New,,Pending Analysis,2026-11-27 10:57:57

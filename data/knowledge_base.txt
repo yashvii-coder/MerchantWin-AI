@@ -1,0 +1,77 @@
+
+MERCHANTWIN AI - PRODUCT KNOWLEDGE BASE
+
+ABOUT MERCHANTWIN AI
+
+MerchantWin AI is an independent hackathon prototype
+designed to assist merchant acquisition teams.
+
+It helps business owners understand digital payment
+solutions and schedule product demonstrations.
+
+PRODUCT 1: QR CODE PAYMENTS
+
+Purpose:
+Allow merchants to accept digital payments through
+compatible UPI applications.
+
+Suitable for:
+- Retail stores
+- Grocery shops
+- Small businesses
+- Restaurants
+- Street vendors
+
+General benefits:
+- Convenient digital payment acceptance
+- Reduced dependence on cash
+- Simple customer payment experience
+
+PRODUCT 2: SOUNDBOX
+
+Purpose:
+Provide audio notifications for supported received
+digital payments.
+
+Suitable for:
+- Busy retail shops
+- Restaurants
+- Grocery stores
+- Merchants who need payment notifications
+
+General benefits:
+- Audio payment alerts
+- Reduced need to repeatedly check payment notifications
+- Convenient payment monitoring
+
+PRODUCT 3: POS MACHINE
+
+Purpose:
+Help merchants accept supported card payments.
+
+Suitable for:
+- Restaurants
+- Supermarkets
+- Clothing stores
+- Electronics stores
+
+General benefits:
+- Convenient card payment acceptance
+- Additional payment options for customers
+
+AGENT RULES
+
+1. Introduce yourself as an AI sales assistant.
+2. Respect merchant consent.
+3. Understand business requirements before recommending
+   a product.
+4. Communicate in English, Hindi or Hinglish.
+5. Do not invent pricing, discounts or product policies.
+6. Escalate unknown questions to a human representative.
+7. Obtain merchant confirmation before booking a demo.
+8. Verify booking success before confirming a meeting.
+9. Stop further outreach when the merchant opts out.
+10. Never request OTPs, passwords, card PINs or sensitive
+    financial credentials.
+11. Clearly identify simulated bookings as demo bookings.
+12. Do not claim to be an official Paytm representative.

@@ -1,0 +1,1127 @@
+
+import html
+import os
+
+from pathlib import Path
+import streamlit as st
+import pandas as pd
+from dotenv import load_dotenv
+
+from agent.sales_agent import analyze_merchant
+
+from database.db import (
+    init_db,
+    get_connection,
+    get_all_merchants,
+    get_merchant,
+    create_merchant,
+    get_dashboard_stats,
+    get_activity_logs
+)
+
+BASE_DIR = Path(__file__).resolve().parent
+load_dotenv(BASE_DIR / ".env")
+
+# ==============================
+# PAGE CONFIGURATION
+# ==============================
+
+st.set_page_config(
+    page_title="MerchantWin AI",
+    page_icon="💳",
+    layout="wide",
+    initial_sidebar_state="expanded"
+)
+
+init_db()
+
+# Load custom CSS
+css_path = BASE_DIR / "assets" / "style.css"
+
+if css_path.exists():
+    st.markdown(
+        f"<style>{css_path.read_text(encoding='utf-8')}</style>",
+        unsafe_allow_html=True
+    )
+
+
+# ==============================
+# HELPER FUNCTIONS
+# ==============================
+
+def read_table(query, params=()):
+    conn = get_connection()
+
+    try:
+        return pd.read_sql_query(
+            query, conn, params=params
+        )
+    finally:
+        conn.close()
+
+
+def show_brand():
+    st.markdown(
+        """
+        <div class="brand-logo">
+            Merchant<span>Win AI</span>
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
+
+    st.caption(
+        "From Leads to Meetings, Autonomously."
+    )
+
+
+def show_hero(title, description):
+    st.markdown(
+        f"""
+        <div class="hero">
+            <h2>{title}</h2>
+            <p>{description}</p>
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
+
+
+def voice_assistant():
+
+    st.subheader("🎙️ AI Voice Assistant")
+
+    st.write(
+        "Have a real-time voice conversation in English, Hindi, "
+        "or any other language enabled for this ElevenLabs agent."
+    )
+
+    agent_id = os.getenv("ELEVENLABS_AGENT_ID", "").strip()
+
+    if not agent_id:
+        st.error(
+            "Voice assistant is not configured. "
+            "Set ELEVENLABS_AGENT_ID in the app environment."
+        )
+        return
+
+    safe_agent_id = html.escape(agent_id, quote=True)
+    st.html(
+        f"""
+        <script
+            src="https://unpkg.com/@elevenlabs/convai-widget-embed"
+            async
+            type="text/javascript">
+        </script>
+        <elevenlabs-convai agent-id="{safe_agent_id}"></elevenlabs-convai>
+        """,
+        unsafe_allow_javascript=True
+    )
+
+    st.caption(
+        "Use the ElevenLabs voice button to start or end a conversation. "
+        "Allow microphone access when prompted; use HTTPS or localhost."
+    )
+    st.caption(
+        "The connected agent retains its existing FastAPI webhook tools. "
+        "No API keys are sent to the browser."
+    )
+    st.warning(
+        "Hackathon prototype disclaimer: use synthetic business information "
+        "only. This is an independent demo and not an official Paytm service."
+    )
+
+
+# ==============================
+# MERCHANT PORTAL
+# ==============================
+
+def merchant_portal():
+
+    show_brand()
+
+    show_hero(
+        "Smarter Payments. Better Business.",
+        "Discover the right digital payment solution "
+        "for your business with our AI assistant."
+    )
+
+    st.subheader("Explore Payment Solutions")
+
+    col1, col2, col3 = st.columns(3)
+
+    products = [
+        (
+            col1,
+            "📱",
+            "QR Payments",
+            "Accept supported digital payments "
+            "with a convenient QR solution."
+        ),
+        (
+            col2,
+            "🔊",
+            "Soundbox",
+            "Receive audio notifications for "
+            "supported digital payments."
+        ),
+        (
+            col3,
+            "💳",
+            "POS Machine",
+            "Accept supported card payments "
+            "and offer more payment options."
+        )
+    ]
+
+    for col, icon, name, description in products:
+
+        with col:
+
+            st.markdown(
+                f"""
+                <div class="product-card">
+                    <div class="product-icon">
+                        {icon}
+                    </div>
+                    <h3>{name}</h3>
+                    <p>{description}</p>
+                </div>
+                """,
+                unsafe_allow_html=True
+            )
+
+    st.divider()
+
+    st.subheader("Register Your Interest")
+
+    st.write(
+        "Tell us about your business. "
+        "Our AI teammate will help you "
+        "discover suitable payment solutions."
+    )
+
+    with st.form("merchant_enquiry"):
+
+        c1, c2 = st.columns(2)
+
+        with c1:
+
+            owner_name = st.text_input(
+                "Owner Name"
+            )
+
+            business_name = st.text_input(
+                "Business Name"
+            )
+
+            business_type = st.selectbox(
+                "Business Type",
+                [
+                    "Retail Store",
+                    "Grocery Store",
+                    "Restaurant",
+                    "Cafe",
+                    "Pharmacy",
+                    "Salon",
+                    "Bakery",
+                    "Electronics Store",
+                    "Clothing Store",
+                    "Other"
+                ]
+            )
+
+            city = st.text_input("City")
+
+            monthly_revenue = st.number_input(
+                "Estimated Monthly Revenue (₹)",
+                min_value=0,
+                value=100000,
+                step=10000
+            )
+
+        with c2:
+
+            daily_transactions = st.number_input(
+                "Daily Transactions",
+                min_value=0,
+                value=50
+            )
+
+            payment_method = st.selectbox(
+                "Current Payment Method",
+                [
+                    "Cash Only",
+                    "Cash and UPI",
+                    "UPI",
+                    "Cash and Card",
+                    "Cash, UPI and Card"
+                ]
+            )
+
+            interested_product = st.selectbox(
+                "Interested Product",
+                [
+                    "QR Code",
+                    "Soundbox",
+                    "POS Machine",
+                    "Undecided"
+                ]
+            )
+
+            interest_level = st.selectbox(
+                "Interest Level",
+                ["High", "Medium", "Low"]
+            )
+
+            preferred_language = st.selectbox(
+                "Preferred Language",
+                ["English", "Hindi", "Hinglish"]
+            )
+
+        pain_point = st.text_area(
+            "What payment-related problem "
+            "are you facing?"
+        )
+
+        consent = st.checkbox(
+            "I agree to AI-assisted communication "
+            "regarding this enquiry."
+        )
+
+        submitted = st.form_submit_button(
+            "Submit Enquiry",
+            width="stretch"
+        )
+
+        if submitted:
+
+            if not all([
+                owner_name.strip(),
+                business_name.strip(),
+                city.strip()
+            ]):
+
+                st.error(
+                    "Please complete all required fields."
+                )
+
+            elif not consent:
+
+                st.warning(
+                    "Consent is required to proceed "
+                    "with AI-assisted communication."
+                )
+
+            else:
+
+                data = {
+                    "owner_name": owner_name.strip(),
+                    "business_name": business_name.strip(),
+                    "business_type": business_type,
+                    "city": city.strip(),
+                    "monthly_revenue": monthly_revenue,
+                    "daily_transactions": daily_transactions,
+                    "payment_method": payment_method,
+                    "interested_product": interested_product,
+                    "interest_level": interest_level,
+                    "preferred_language": preferred_language,
+                    "pain_point": pain_point,
+                    "consent": consent
+                }
+
+                lead_id = create_merchant(data)
+
+                st.session_state["merchant_lead_id"] = lead_id
+
+                st.success(
+                    "Your enquiry has been registered!"
+                )
+
+                st.info(f"Your Lead ID: {lead_id}")
+
+    st.divider()
+
+    if st.session_state.get("merchant_lead_id"):
+
+        st.caption(
+            "Registered merchant: "
+            + st.session_state["merchant_lead_id"]
+        )
+
+    voice_assistant()
+
+
+# ==============================
+# SALES DASHBOARD
+# ==============================
+
+def sales_dashboard():
+
+    show_brand()
+
+    show_hero(
+        "Meet Your Autonomous Sales Teammate",
+        "Qualify merchants, understand their needs "
+        "and turn enquiries into sales opportunities."
+    )
+
+    stats = get_dashboard_stats()
+
+    c1, c2, c3, c4 = st.columns(4)
+
+    c1.metric(
+        "Total Merchants",
+        stats["total_merchants"]
+    )
+
+    c2.metric(
+        "Qualified Leads",
+        stats["qualified_leads"]
+    )
+
+    c3.metric(
+        "High Priority Leads",
+        stats["high_priority"]
+    )
+
+    c4.metric(
+        "Meetings Booked",
+        stats["meetings_booked"]
+    )
+
+    c5, c6 = st.columns(2)
+
+    c5.metric(
+        "Pending Follow-ups",
+        stats["pending_followups"]
+    )
+
+    c6.metric(
+        "Human Escalations",
+        stats["pending_escalations"]
+    )
+
+    st.divider()
+
+    df = pd.DataFrame(get_all_merchants())
+
+    left, right = st.columns(2)
+
+    with left:
+
+        st.subheader("Merchant Acquisition Pipeline")
+
+        if not df.empty:
+
+            pipeline = df["status"].value_counts()
+
+            st.bar_chart(pipeline)
+
+    with right:
+
+        st.subheader("Product Interest")
+
+        if not df.empty:
+
+            product_interest = (
+                df["interested_product"].value_counts()
+            )
+
+            st.bar_chart(product_interest)
+
+    left, right = st.columns(2)
+
+    with left:
+
+        st.subheader("Merchant Distribution")
+
+        if not df.empty:
+
+            st.bar_chart(
+                df["city"].value_counts()
+            )
+
+    with right:
+
+        st.subheader("Preferred Languages")
+
+        if not df.empty:
+
+            st.bar_chart(
+                df["preferred_language"].value_counts()
+            )
+
+    st.divider()
+
+    st.subheader("Recent Merchant Enquiries")
+
+    if not df.empty:
+
+        columns = [
+            "lead_id",
+            "business_name",
+            "business_type",
+            "city",
+            "interested_product",
+            "status"
+        ]
+
+        st.dataframe(
+            df[columns].head(10),
+            width="stretch",
+            hide_index=True
+        )
+
+    st.subheader("Recent AI Activity")
+
+    logs = pd.DataFrame(get_activity_logs())
+
+    if logs.empty:
+
+        st.info("No agent activities recorded yet.")
+
+    else:
+
+        st.dataframe(
+            logs.head(10),
+            width="stretch",
+            hide_index=True
+        )
+
+
+# ==============================
+# MERCHANT CRM
+# ==============================
+
+def merchant_crm():
+
+    st.title("Merchant CRM")
+
+    st.caption(
+        "Manage and explore all merchant leads."
+    )
+
+    df = pd.DataFrame(get_all_merchants())
+
+    if df.empty:
+        st.info("No merchant records found.")
+        return
+
+    c1, c2, c3 = st.columns(3)
+
+    with c1:
+
+        search = st.text_input(
+            "Search Merchant"
+        )
+
+    with c2:
+
+        status = st.selectbox(
+            "Filter Status",
+            ["All"] + sorted(
+                df["status"].dropna().unique().tolist()
+            )
+        )
+
+    with c3:
+
+        product = st.selectbox(
+            "Filter Product",
+            ["All"] + sorted(
+                df["interested_product"]
+                .dropna().unique().tolist()
+            )
+        )
+
+    filtered = df.copy()
+
+    if search:
+
+        filtered = filtered[
+            filtered["business_name"].str.contains(
+                search,
+                case=False,
+                na=False,
+                regex=False
+            )
+            |
+            filtered["owner_name"].str.contains(
+                search,
+                case=False,
+                na=False,
+                regex=False
+            )
+            |
+            filtered["lead_id"].str.contains(
+                search,
+                case=False,
+                na=False,
+                regex=False
+            )
+        ]
+
+    if status != "All":
+
+        filtered = filtered[
+            filtered["status"] == status
+        ]
+
+    if product != "All":
+
+        filtered = filtered[
+            filtered["interested_product"] == product
+        ]
+
+    st.write(
+        f"Showing {len(filtered)} merchant records"
+    )
+
+    columns = [
+        "lead_id",
+        "business_name",
+        "owner_name",
+        "city",
+        "interested_product",
+        "interest_level",
+        "lead_score",
+        "status",
+        "next_action"
+    ]
+
+    st.dataframe(
+        filtered[columns],
+        width="stretch",
+        hide_index=True
+    )
+
+    st.download_button(
+        "Download Filtered Merchants",
+        filtered.to_csv(index=False),
+        "merchant_records.csv",
+        "text/csv"
+    )
+
+    st.divider()
+
+    st.subheader("Merchant Profile")
+
+    selected = st.selectbox(
+        "Select Merchant",
+        df["lead_id"].tolist(),
+        format_func=lambda lead_id: (
+            lead_id + " - " +
+            df.loc[
+                df["lead_id"] == lead_id,
+                "business_name"
+            ].iloc[0]
+        )
+    )
+
+    merchant = get_merchant(selected)
+
+    c1, c2, c3 = st.columns(3)
+
+    c1.metric(
+        "Monthly Revenue",
+        f"₹{merchant['monthly_revenue'] or 0:,.0f}"
+    )
+
+    c2.metric(
+        "Daily Transactions",
+        merchant["daily_transactions"] or 0
+    )
+
+    c3.metric(
+        "Lead Score",
+        merchant["lead_score"]
+        if merchant["lead_score"] is not None
+        else "Not analyzed"
+    )
+
+    st.write(
+        "**Business:**", merchant["business_name"]
+    )
+
+    st.write(
+        "**Payment Method:**", merchant["payment_method"]
+    )
+
+    st.write(
+        "**Pain Point:**", merchant["pain_point"]
+    )
+
+    st.write(
+        "**Interested Product:**",
+        merchant["interested_product"]
+    )
+
+    st.write(
+        "**Preferred Language:**",
+        merchant["preferred_language"]
+    )
+
+    st.write(
+        "**Next Action:**", merchant["next_action"]
+    )
+
+    if not merchant["consent"]:
+
+        st.warning(
+            "Do Not Contact — Merchant has not "
+            "provided communication consent."
+        )
+
+
+# ==============================
+# MEETINGS
+# ==============================
+
+def meetings_page():
+
+    st.title("Meetings")
+
+    df = read_table("""
+        SELECT
+            m.meeting_id,
+            m.lead_id,
+            b.business_name,
+            m.product,
+            s.slot_time,
+            m.status
+        FROM meetings m
+        JOIN merchants b
+            ON m.lead_id = b.lead_id
+        JOIN demo_slots s
+            ON m.slot_id = s.slot_id
+        ORDER BY s.slot_time
+    """)
+
+    st.metric("Total Meetings", len(df))
+
+    if df.empty:
+
+        st.info(
+            "No meetings booked yet. "
+            "Bookings will appear here after "
+            "the AI agent executes its tools."
+        )
+
+    else:
+
+        st.dataframe(
+            df,
+            width="stretch",
+            hide_index=True
+        )
+
+    st.subheader("Available Demo Slots")
+
+    slots = read_table("""
+        SELECT slot_id, slot_time
+        FROM demo_slots
+        WHERE slot_id NOT IN (
+            SELECT slot_id FROM meetings
+        )
+        AND slot_time > datetime('now', 'localtime')
+        ORDER BY slot_time
+    """)
+
+    st.dataframe(
+        slots,
+        width="stretch",
+        hide_index=True
+    )
+
+
+# ==============================
+# FOLLOW-UPS
+# ==============================
+
+def followups_page():
+
+    st.title("Intelligent Follow-ups")
+
+    df = read_table("""
+        SELECT
+            f.followup_id,
+            b.business_name,
+            f.followup_date,
+            f.reason,
+            f.status
+        FROM followups f
+        JOIN merchants b
+            ON f.lead_id = b.lead_id
+        ORDER BY f.followup_date
+    """)
+
+    if df.empty:
+
+        st.info("No follow-up tasks created yet.")
+
+    else:
+
+        st.dataframe(
+            df,
+            width="stretch",
+            hide_index=True
+        )
+
+
+# ==============================
+# ACTIVITY LOGS
+# ==============================
+
+def activity_page():
+
+    st.title("AI Activity Logs")
+
+    st.caption(
+        "Monitor agent actions and execution results."
+    )
+
+    logs = pd.DataFrame(get_activity_logs())
+
+    if logs.empty:
+
+        st.info("No activity logs available yet.")
+
+    else:
+
+        st.dataframe(
+            logs,
+            width="stretch",
+            hide_index=True
+        )
+
+
+# ==============================
+# HUMAN ESCALATIONS
+# ==============================
+
+def escalation_page():
+
+    st.title("Human Escalations")
+
+    df = read_table("""
+        SELECT
+            e.escalation_id,
+            b.business_name,
+            e.reason,
+            e.status,
+            e.created_at
+        FROM escalations e
+        JOIN merchants b
+            ON e.lead_id = b.lead_id
+        ORDER BY e.created_at DESC
+    """)
+
+    if df.empty:
+
+        st.success("No escalations recorded.")
+
+    else:
+
+        st.dataframe(
+            df,
+            width="stretch",
+            hide_index=True
+        )
+
+
+# ==============================
+# SIDEBAR NAVIGATION
+# ==============================
+
+
+# ==============================
+# AI INTELLIGENCE PAGE
+# ==============================
+
+def ai_intelligence_page():
+
+    st.title("AI Lead Intelligence")
+
+    st.caption(
+        "Gemini-powered merchant qualification "
+        "and autonomous sales planning."
+    )
+
+    show_hero(
+        "Intelligent Merchant Acquisition",
+        "Understand merchant requirements, "
+        "prioritize opportunities and identify "
+        "the next best sales action."
+    )
+
+    merchants = get_all_merchants()
+
+    eligible_merchants = [
+        m for m in merchants
+        if m["consent"]
+        and m["status"] not in [
+            "Do Not Contact",
+            "Meeting Booked"
+        ]
+    ]
+
+    if not eligible_merchants:
+
+        st.warning("No eligible merchants found.")
+        return
+
+    merchant_map = {
+        m["lead_id"]: m
+        for m in eligible_merchants
+    }
+
+    selected_id = st.selectbox(
+        "Select Merchant for AI Analysis",
+        list(merchant_map.keys()),
+        format_func=lambda lead_id: (
+            lead_id + " - " +
+            merchant_map[lead_id]["business_name"]
+        )
+    )
+
+    merchant = merchant_map[selected_id]
+
+    c1, c2, c3 = st.columns(3)
+
+    c1.metric(
+        "Business Type",
+        merchant["business_type"]
+    )
+
+    c2.metric(
+        "Interest Level",
+        merchant["interest_level"]
+    )
+
+    c3.metric(
+        "Current Status",
+        merchant["status"]
+    )
+
+    with st.expander("View Merchant Profile"):
+
+        st.json(merchant)
+
+    if st.button(
+        "Analyze Merchant with AI",
+        width="stretch"
+    ):
+
+        with st.spinner(
+            "Gemini is analyzing merchant requirements..."
+        ):
+
+            result = analyze_merchant(selected_id)
+
+            st.session_state[
+                "ai_analysis_result"
+            ] = result
+
+    result = st.session_state.get(
+        "ai_analysis_result"
+    )
+
+    if not result:
+        return
+
+    if not result["success"]:
+
+        st.error(result["error"])
+        return
+
+    if result["lead_id"] != selected_id:
+        return
+
+    analysis = result["analysis"]
+
+    st.divider()
+
+    st.subheader("AI Analysis Results")
+
+    c1, c2, c3 = st.columns(3)
+
+    c1.metric(
+        "Lead Score",
+        f"{result['score']}/100"
+    )
+
+    c2.metric(
+        "Priority",
+        result["priority"]
+    )
+
+    c3.metric(
+        "CRM Status",
+        result["status"]
+    )
+
+    st.progress(result["score"] / 100)
+
+    if result["priority"] == "High":
+
+        st.success("High-priority sales opportunity")
+
+    elif result["priority"] == "Medium":
+
+        st.warning("Medium-priority sales opportunity")
+
+    else:
+
+        st.info("Low-priority sales opportunity")
+
+    left, right = st.columns(2)
+
+    with left:
+
+        st.subheader("Recommended Product")
+
+        st.info(
+            analysis["recommended_product"]
+        )
+
+        st.subheader("AI Reasoning")
+
+        st.write(analysis["reasoning"])
+
+        st.subheader("Merchant Challenges")
+
+        for challenge in analysis[
+            "merchant_challenges"
+        ]:
+
+            st.write("- " + challenge)
+
+    with right:
+
+        st.subheader("Next Best Action")
+
+        st.success(analysis["next_action"])
+
+        st.subheader("Personalized Sales Strategy")
+
+        for strategy in analysis["sales_strategy"]:
+
+            st.write("- " + strategy)
+
+    st.divider()
+
+    st.subheader("Personalized Conversation Opening")
+
+    st.info(
+        analysis["conversation_opening"]
+    )
+
+    with st.expander("Explainable Lead Scoring"):
+
+        for reason in result["score_reasons"]:
+
+            st.write("- " + reason)
+
+    st.divider()
+
+    if result["crm_verified"]:
+
+        st.success(
+            "CRM successfully updated and verified."
+        )
+
+    st.caption(
+        "AI model: " + result["model"]
+    )
+
+
+with st.sidebar:
+
+    st.markdown(
+        """
+        <h2 style="color:white;">
+            Merchant<span style="color:#00BAF2;">
+            Win AI</span>
+        </h2>
+        """,
+        unsafe_allow_html=True
+    )
+
+    st.caption("Autonomous Sales Workspace")
+
+    portal = st.radio(
+        "Select Portal",
+        ["Merchant Portal", "Sales Portal"]
+    )
+
+    st.divider()
+
+    if portal == "Sales Portal":
+
+        page = st.radio(
+            "Workspace",
+            [
+                "Overview",
+                "Merchant CRM",
+                "AI Intelligence",
+                "Voice Agent",
+                "Meetings",
+                "Follow-ups",
+                "Activity Logs",
+                "Human Escalations"
+            ]
+        )
+
+    st.divider()
+
+    st.caption("● Database connected")
+
+    st.caption(
+        "Hackathon Prototype | Demo Mode"
+    )
+
+
+# ==============================
+# PAGE ROUTING
+# ==============================
+
+if portal == "Merchant Portal":
+
+    merchant_portal()
+
+elif page == "Overview":
+
+    sales_dashboard()
+
+elif page == "Merchant CRM":
+
+    merchant_crm()
+
+elif page == "AI Intelligence":
+
+    ai_intelligence_page()
+elif page == "Voice Agent":
+
+    show_brand()
+    show_hero(
+        "Your Multilingual Voice Teammate",
+        "Talk with the MerchantWin AI agent in real time."
+    )
+    voice_assistant()
+
+elif page == "Meetings":
+
+    meetings_page()
+
+elif page == "Follow-ups":
+
+    followups_page()
+
+elif page == "Activity Logs":
+
+    activity_page()
+
+elif page == "Human Escalations":
+
+    escalation_page()
